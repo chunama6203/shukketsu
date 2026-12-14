@@ -195,9 +195,9 @@
     <p class="lead">社員名簿と照らし合わせます。次回からは入力不要です。</p>
     <form id="regForm" novalidate>
       <div class="field">
-        <label class="label" for="regName">氏名（フルネーム）<span class="req">※必須</span></label>
-        <p class="support" id="regNameHelp">例：山田 太郎</p>
-        <input type="text" id="regName" autocomplete="name" aria-describedby="regNameHelp regNameErr" aria-required="true">
+        <label class="label" for="regName">名字<span class="req">※必須</span></label>
+        <p class="support" id="regNameHelp">例：山田</p>
+        <input type="text" id="regName" autocomplete="family-name" aria-describedby="regNameHelp regNameErr" aria-required="true">
         <div class="error-text" id="regNameErr"></div>
       </div>
       <div class="field" id="deptWrap">
@@ -258,8 +258,8 @@
 <script charset="utf-8" src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
 <script>
 // ═══ ここだけ書き換えてください ═══════════════════════════
-const LIFF_ID = '2013178567-P5ATe4nv';                 // 例: 1234567890-AbcdEfgh
-const GAS_URL = 'https://script.google.com/macros/s/AKfycbzAKe0wU_w-ra9LDshh9160CRFlnzSB99XSWnxZ04ujm0I_8Wj8cagopODLHpMCa69o/exec';        // 例: https://script.google.com/macros/s/xxxx/exec
+const LIFF_ID = 'ここにLIFF_ID';                 // 例: 1234567890-AbcdEfgh
+const GAS_URL = 'ここにウェブアプリのURL';        // 例: https://script.google.com/macros/s/xxxx/exec
 // ══════════════════════════════════════════════════════
 
 const DEMO = /ここに/.test(LIFF_ID) || new URLSearchParams(location.search).has('demo');
@@ -270,11 +270,11 @@ let state = { event: null, member: null, answer: null, depts: [] };
 
 const ERRORS = {
   auth: 'LINEの認証が切れました。画面を閉じて、もう一度開いてください。',
-  notFound: '名簿に見つかりませんでした。氏名（フルネーム）と部署を確かめてください。解決しない場合は幹事に連絡してください。',
-  ambiguous: '同じ氏名の方がいるため特定できませんでした。部署を正しく選んでください。',
+  notFound: '名簿に見つかりませんでした。名字と部署を確かめてください。解決しない場合は幹事に連絡してください。',
+  ambiguous: '同じ名字の方がいるため特定できませんでした。名字と名前（フルネーム）で入力してください。',
   alreadyLinked: 'この方はすでに別のLINEアカウントで登録されています。お手数ですが幹事に連絡してください。',
   userLinked: 'このLINEアカウントは別の方として登録されています。お手数ですが幹事に連絡してください。',
-  nameRequired: '氏名を入力してください。',
+  nameRequired: '名字を入力してください。',
   deptRequired: '部署を選んでください。',
   attendRequired: '「参加」か「不参加」を選んでください。',
   notRegistered: '本人確認がまだです。画面を開き直してください。',
@@ -455,7 +455,7 @@ function demoApi(action, p) {
     });
   }
   if (action === 'register') {
-    if (p.name.replace(/\s/g, '') !== '山田太郎') return wait({ ok: false, error: 'notFound' });
+    if (['山田', '山田太郎'].indexOf(p.name.replace(/\s/g, '')) < 0 || p.dept !== '営業部') return wait({ ok: false, error: 'notFound' });
     return wait({ ok: true, member: { name: '山田 太郎', dept: p.dept } });
   }
   if (action === 'answer') {
