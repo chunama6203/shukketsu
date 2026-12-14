@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>出欠回答</title>
+<style>
+  /*
+   * 色・文字・角丸の値は、デジタル庁デザインシステムの公式デザイントークン
+   * （@digital-go-jp/design-tokens 2.1.0 / MIT License © デジタル庁）から使用しています。
+   */
+  :root {
+    --color-key-50: #e8f1fe;      /* primitive-blue-50 */
+    --color-key-100: #d9e6ff;     /* primitive-blue-100 */
+    --color-key-900: #0017c1;     /* primitive-blue-900（キーカラー） */
+    --color-key-1000: #00118f;    /* primitive-blue-1000（hover） */
+    --color-key-1200: #000060;    /* primitive-blue-1200（active） */
+    --gray-50: #f2f2f2;
+    --gray-200: #cccccc;
+    --gray-420: #949494;
+    --gray-600: #666666;
+    --gray-700: #4d4d4d;
+    --gray-900: #1a1a1a;
+    --white: #ffffff;
+    --black: #000000;
+    --error-1: #ec0000;           /* semantic-error-1 */
+    --error-bg: #fdeeee;          /* primitive-red-50 */
+    --success-1: #259d63;         /* semantic-success-1 */
+    --success-2: #197a4b;         /* semantic-success-2 */
+    --success-bg: #e6f5ec;        /* primitive-green-50 */
+    --yellow-50: #fbf5e0;
+    --yellow-300: #ffd43d;        /* フォーカスリング */
+    --radius-8: 0.5rem;
+    --radius-12: 0.75rem;
+    --font-sans: 'Noto Sans JP', 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Yu Gothic UI', 'Meiryo', sans-serif;
+  }
+
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; background: var(--white); color: var(--gray-900);
+    font-family: var(--font-sans); font-size: 1.0625rem; line-height: 1.7; /* Std-17N-170 */
+    letter-spacing: 0.02em;
+  }
+
+  /* フォーカス表示：黒4px＋黄2px（デザインシステムで変更不可とされている指定） */
+  :focus-visible {
+    outline: 4px solid var(--black);
+    outline-offset: 2px;
+    box-shadow: 0 0 0 2px var(--yellow-300);
+  }
+
+  .header {
+    border-bottom: 1px solid var(--gray-200);
+    padding: 12px 24px;
+    font-size: 1rem; font-weight: 700; color: var(--gray-900);
+  }
+  main { max-width: 40rem; margin: 0 auto; padding: 24px 24px calc(48px + env(safe-area-inset-bottom)); }
+
+  h1 { font-size: 1.75rem; line-height: 1.5; font-weight: 700; margin: 0 0 16px; }
+  h2 { font-size: 1.25rem; line-height: 1.5; font-weight: 700; margin: 0 0 8px; }
+  p { margin: 0 0 16px; }
+  .lead { color: var(--gray-700); font-size: 1rem; }
+
+  /* 開催概要 */
+  .summary {
+    background: var(--gray-50); border-radius: var(--radius-12);
+    padding: 16px 20px; margin-bottom: 24px;
+  }
+  .summary dl { margin: 0; display: grid; grid-template-columns: 4em 1fr; gap: 4px 12px; font-size: 1rem; }
+  .summary dt { color: var(--gray-700); font-weight: 700; }
+  .summary dd { margin: 0; }
+  .deadline {
+    margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--gray-200);
+    font-size: 1rem; font-weight: 700;
+  }
+
+  /* お知らせ（ノティフィケーションバナー風） */
+  .notice {
+    border: 2px solid var(--color-key-900); background: var(--color-key-50);
+    border-radius: var(--radius-12); padding: 12px 16px; margin-bottom: 24px; font-size: 1rem;
+  }
+  .notice.success { border-color: var(--success-1); background: var(--success-bg); }
+  .notice.error { border-color: var(--error-1); background: var(--error-bg); }
+  .notice.demo { border-color: #ebb700; background: var(--yellow-50); font-size: 0.875rem; }
+  .notice strong { display: block; }
+
+  /* フォーム */
+  fieldset { border: 0; margin: 0 0 32px; padding: 0; min-width: 0; }
+  legend, .label { display: block; font-size: 1rem; font-weight: 700; margin-bottom: 8px; padding: 0; }
+  .req { color: var(--error-1); font-size: 0.875rem; font-weight: 700; margin-left: 8px; }
+  .field { margin-bottom: 32px; }
+  .support { font-size: 1rem; color: var(--gray-700); margin: -4px 0 8px; }
+
+  input[type=text], select, textarea {
+    display: block; width: 100%; max-width: 100%;
+    font: inherit; font-size: 1rem; color: var(--gray-900); background: var(--white);
+    border: 1px solid var(--gray-600); border-radius: var(--radius-8);
+    padding: 0.75rem 1rem; min-height: 3.5rem;
+  }
+  textarea { min-height: 6rem; resize: vertical; line-height: 1.7; }
+  select {
+    appearance: none; -webkit-appearance: none; padding-right: 2.75rem;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath d='M3 6l5 5 5-5' fill='none' stroke='%231a1a1a' stroke-width='2'/%3E%3C/svg%3E");
+    background-repeat: no-repeat; background-position: right 1rem center;
+  }
+  input:hover, select:hover, textarea:hover { border-color: var(--black); }
+  [aria-invalid="true"] { border-color: var(--error-1) !important; border-width: 2px !important; }
+  .error-text { color: var(--error-1); font-size: 1rem; font-weight: 700; margin-top: 8px; }
+  .error-text:empty { display: none; }
+  .error-text::before { content: '＊ '; }
+
+  /* ラジオボタン（大きめ・横並び） */
+  .radios { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .radio {
+    position: relative; display: flex; align-items: center; gap: 12px;
+    min-height: 3.5rem; padding: 12px 16px; cursor: pointer;
+    border: 1px solid var(--gray-600); border-radius: var(--radius-8); background: var(--white);
+    font-size: 1.0625rem; font-weight: 700;
+  }
+  .radio:hover { background: var(--gray-50); }
+  .radio input {
+    appearance: none; -webkit-appearance: none; margin: 0; flex: none;
+    width: 2rem; height: 2rem; border-radius: 50%;
+    border: 2px solid var(--gray-600); background: var(--white); cursor: pointer;
+  }
+  .radio input:checked { border-color: var(--color-key-900); background: radial-gradient(var(--color-key-900) 0 0.5rem, var(--white) 0.5625rem); }
+  .radio:has(input:checked) { border: 2px solid var(--color-key-900); background: var(--color-key-50); padding: 11px 15px; }
+  .radios.invalid .radio { border-color: var(--error-1); }
+
+  /* ボタン */
+  .btn {
+    display: flex; align-items: center; justify-content: center; width: 100%;
+    min-height: 3.5rem; padding: 0.75rem 1.5rem; margin-top: 8px;
+    font: inherit; font-size: 1rem; font-weight: 700; line-height: 1.5;
+    border-radius: var(--radius-8); cursor: pointer; text-decoration: none;
+  }
+  .btn-primary { background: var(--color-key-900); color: var(--white); border: 1px solid var(--color-key-900); }
+  .btn-primary:hover { background: var(--color-key-1000); border-color: var(--color-key-1000); text-decoration: underline; }
+  .btn-primary:active { background: var(--color-key-1200); border-color: var(--color-key-1200); }
+  .btn-primary:disabled, .btn-primary[aria-disabled="true"] { background: var(--gray-420); border-color: var(--gray-420); cursor: not-allowed; text-decoration: none; }
+  .btn-outline { background: var(--white); color: var(--color-key-900); border: 1px solid var(--color-key-900); }
+  .btn-outline:hover { background: var(--color-key-100); color: var(--color-key-1000); text-decoration: underline; }
+  .btn-outline:active { background: var(--color-key-100); color: var(--color-key-1200); }
+  .btn + .btn { margin-top: 16px; }
+
+  /* 完了 */
+  .done-head { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
+  .done-head svg { flex: none; }
+  .done-head h1 { margin: 0; }
+  .result { border: 1px solid var(--gray-200); border-radius: var(--radius-12); padding: 16px 20px; margin-bottom: 24px; }
+  .result dl { margin: 0; display: grid; grid-template-columns: 7em 1fr; gap: 4px 12px; font-size: 1rem; }
+  .result dt { color: var(--gray-700); font-weight: 700; }
+  .result dd { margin: 0; }
+
+  /* 読み込み中 */
+  .loading { text-align: center; padding: 64px 0; color: var(--gray-700); font-size: 1rem; }
+  .spinner {
+    width: 40px; height: 40px; margin: 0 auto 16px; border-radius: 50%;
+    border: 4px solid var(--color-key-100); border-top-color: var(--color-key-900);
+    animation: spin .9s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 3s; } }
+
+  .me { font-size: 1rem; color: var(--gray-700); margin-bottom: 16px; }
+  [hidden] { display: none !important; }
+  .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+</style>
+</head>
+<body>
+<header class="header">出欠回答</header>
+<main>
+  <div id="demoBanner" class="notice demo" hidden>デモ表示です。LIFF ID とウェブアプリのURLを設定すると本番で動きます。</div>
+
+  <div id="loading" class="loading" role="status">
+    <div class="spinner" aria-hidden="true"></div>読み込み中です
+  </div>
+
+  <section id="message" hidden>
+    <div class="notice error" role="alert"><strong id="msgTitle"></strong><span id="msgBody"></span></div>
+  </section>
+
+  <section id="eventBlock" hidden>
+    <h1 id="evName"></h1>
+    <div class="summary">
+      <dl id="evInfo"></dl>
+      <div id="evDeadline" class="deadline" hidden></div>
+    </div>
+  </section>
+
+  <!-- 初回の本人確認 -->
+  <section id="register" hidden aria-labelledby="regTitle">
+    <h2 id="regTitle">本人確認（初回のみ）</h2>
+    <p class="lead">社員名簿と照らし合わせます。次回からは入力不要です。</p>
+    <form id="regForm" novalidate>
+      <div class="field">
+        <label class="label" for="regName">氏名（フルネーム）<span class="req">※必須</span></label>
+        <p class="support" id="regNameHelp">例：山田 太郎</p>
+        <input type="text" id="regName" autocomplete="name" aria-describedby="regNameHelp regNameErr" aria-required="true">
+        <div class="error-text" id="regNameErr"></div>
+      </div>
+      <div class="field" id="deptWrap">
+        <label class="label" for="regDept">部署<span class="req">※必須</span></label>
+        <select id="regDept" aria-describedby="regDeptErr" aria-required="true"></select>
+        <div class="error-text" id="regDeptErr"></div>
+      </div>
+      <div class="error-text" id="regErr" role="alert"></div>
+      <button class="btn btn-primary" type="submit" id="regBtn">登録して進む</button>
+    </form>
+  </section>
+
+  <!-- 出欠回答 -->
+  <section id="answer" hidden aria-labelledby="ansTitle">
+    <h2 id="ansTitle" class="visually-hidden">出欠の回答</h2>
+    <p class="me" id="meLine"></p>
+    <div class="notice" id="currentLine" hidden></div>
+    <form id="ansForm" novalidate>
+      <fieldset aria-describedby="attendErr">
+        <legend>出欠<span class="req">※必須</span></legend>
+        <div class="radios" id="attendGroup">
+          <label class="radio"><input type="radio" name="attend" value="参加">参加</label>
+          <label class="radio"><input type="radio" name="attend" value="不参加">不参加</label>
+        </div>
+        <div class="error-text" id="attendErr"></div>
+      </fieldset>
+      <div class="field" id="joinOnly" hidden>
+        <label class="label" for="food">食物アレルギー・苦手な食べ物</label>
+        <p class="support" id="foodHelp">お店に伝えます。なければ空欄で構いません。</p>
+        <textarea id="food" maxlength="500" aria-describedby="foodHelp"></textarea>
+      </div>
+      <div class="field">
+        <label class="label" for="note">備考</label>
+        <p class="support" id="noteHelp">遅れて参加する、途中で帰る など</p>
+        <textarea id="note" maxlength="500" aria-describedby="noteHelp"></textarea>
+      </div>
+      <div class="error-text" id="ansErr" role="alert"></div>
+      <button class="btn btn-primary" type="submit" id="ansBtn">この内容で回答する</button>
+    </form>
+  </section>
+
+  <!-- 完了 -->
+  <section id="done" hidden aria-labelledby="doneTitle">
+    <div class="done-head">
+      <svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true">
+        <circle cx="20" cy="20" r="20" fill="#259d63"/>
+        <path d="M11 20.5l6 6 12-13" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <h1 id="doneTitle" tabindex="-1">回答しました</h1>
+    </div>
+    <div class="result"><dl id="doneList"></dl></div>
+    <p class="lead">内容を変えたいときは、もう一度回答してください。最後の回答が有効になります。</p>
+    <button class="btn btn-primary" type="button" id="closeBtn">閉じる</button>
+    <button class="btn btn-outline" type="button" id="editBtn">回答を変更する</button>
+  </section>
+</main>
+
+<script charset="utf-8" src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+<script>
+// ═══ ここだけ書き換えてください ═══════════════════════════
+const LIFF_ID = 'ここにLIFF_ID';                 // 例: 1234567890-AbcdEfgh
+const GAS_URL = 'https://script.google.com/macros/s/AKfycbzAKe0wU_w-ra9LDshh9160CRFlnzSB99XSWnxZ04ujm0I_8Wj8cagopODLHpMCa69o/exec';        // 例: https://script.google.com/macros/s/xxxx/exec
+// ══════════════════════════════════════════════════════
+
+const DEMO = /ここに/.test(LIFF_ID) || new URLSearchParams(location.search).has('demo');
+const $ = (id) => document.getElementById(id);
+const show = (...ids) => ids.forEach(id => $(id).hidden = false);
+const hide = (...ids) => ids.forEach(id => $(id).hidden = true);
+let state = { event: null, member: null, answer: null, depts: [] };
+
+const ERRORS = {
+  auth: 'LINEの認証が切れました。画面を閉じて、もう一度開いてください。',
+  notFound: '名簿に見つかりませんでした。氏名（フルネーム）と部署を確かめてください。解決しない場合は幹事に連絡してください。',
+  ambiguous: '同じ氏名の方がいるため特定できませんでした。部署を正しく選んでください。',
+  alreadyLinked: 'この方はすでに別のLINEアカウントで登録されています。お手数ですが幹事に連絡してください。',
+  userLinked: 'このLINEアカウントは別の方として登録されています。お手数ですが幹事に連絡してください。',
+  nameRequired: '氏名を入力してください。',
+  deptRequired: '部署を選んでください。',
+  attendRequired: '「参加」か「不参加」を選んでください。',
+  notRegistered: '本人確認がまだです。画面を開き直してください。',
+  closed: '回答の受付は終了しました。変更がある場合は幹事に直接連絡してください。',
+  network: '通信できませんでした。電波の良いところで、もう一度お試しください。',
+  server: 'エラーが起きました。時間をおいて、もう一度お試しください。',
+};
+const errText = (r) => ERRORS[r && r.error] || ERRORS.server;
+
+// ───── サーバー（Apps Script）との通信 ─────
+async function api(action, payload) {
+  if (DEMO) return demoApi(action, payload || {});
+  try {
+    const res = await fetch(GAS_URL, {
+      method: 'POST',
+      body: JSON.stringify(Object.assign({ action, idToken: liff.getIDToken() }, payload || {})),
+    });
+    return await res.json();
+  } catch (e) {
+    return { ok: false, error: 'network' };
+  }
+}
+
+// ───── 画面 ─────
+function fillDl(dl, rows) {
+  dl.replaceChildren(...rows.filter(r => r[1]).flatMap(([k, v]) => {
+    const dt = document.createElement('dt'); dt.textContent = k;
+    const dd = document.createElement('dd'); dd.textContent = v;
+    return [dt, dd];
+  }));
+}
+
+function renderEvent(ev) {
+  $('evName').textContent = ev.name || '出欠確認';
+  fillDl($('evInfo'), [['日時', ev.datetime], ['会場', ev.place], ['会費', ev.fee], ['幹事', ev.organizer]]);
+  if (ev.deadline) { $('evDeadline').textContent = '回答締切：' + ev.deadline; show('evDeadline'); }
+  show('eventBlock');
+}
+
+function message(title, body) {
+  hide('loading', 'register', 'answer', 'done');
+  $('msgTitle').textContent = title; $('msgBody').textContent = body || '';
+  show('message');
+}
+
+function setFieldError(inputId, errId, text) {
+  $(errId).textContent = text || '';
+  const el = $(inputId);
+  if (el) el.setAttribute('aria-invalid', text ? 'true' : 'false');
+}
+
+function showRegister() {
+  hide('loading', 'answer', 'done');
+  const sel = $('regDept');
+  if (state.depts.length) {
+    sel.replaceChildren(new Option('選択してください', ''), ...state.depts.map(d => new Option(d, d)));
+    show('deptWrap');
+  } else {
+    hide('deptWrap');
+  }
+  show('register');
+}
+
+function showAnswer() {
+  hide('loading', 'register', 'done');
+  $('meLine').textContent = state.member.name + ' さん（' + (state.member.dept || '部署未登録') + '）';
+  const a = state.answer;
+  if (a && a.attend) {
+    $('currentLine').textContent = '現在の回答：' + a.attend + (a.at ? '（' + a.at + (a.source ? '・' + a.source : '') + '）' : '');
+    show('currentLine');
+    setRadio('attend', a.attend);
+    $('food').value = a.food || ''; $('note').value = a.note || '';
+  } else {
+    hide('currentLine');
+  }
+  toggleJoinOnly();
+  if (!state.event.open) {
+    $('ansBtn').disabled = true;
+    $('ansErr').textContent = ERRORS.closed;
+  }
+  show('answer');
+}
+
+function showDone() {
+  hide('answer', 'register');
+  const a = state.answer;
+  fillDl($('doneList'), [['出欠', a.attend], ['アレルギー等', a.food], ['備考', a.note]]);
+  show('done');
+  window.scrollTo(0, 0);
+  $('doneTitle').focus({ preventScroll: true });
+}
+
+function setRadio(name, value) {
+  document.querySelectorAll('input[name="' + name + '"]').forEach(el => { el.checked = el.value === value; });
+}
+function getRadio(name) {
+  const el = document.querySelector('input[name="' + name + '"]:checked');
+  return el ? el.value : '';
+}
+function toggleJoinOnly() { $('joinOnly').hidden = getRadio('attend') !== '参加'; }
+
+// ───── 操作 ─────
+document.querySelectorAll('input[name="attend"]').forEach(el => el.addEventListener('change', () => {
+  toggleJoinOnly();
+  $('attendErr').textContent = ''; $('attendGroup').classList.remove('invalid');
+}));
+
+$('regForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const name = $('regName').value.trim();
+  const dept = state.depts.length ? $('regDept').value : '';
+  $('regErr').textContent = '';
+  setFieldError('regName', 'regNameErr', name ? '' : ERRORS.nameRequired);
+  setFieldError('regDept', 'regDeptErr', state.depts.length && !dept ? ERRORS.deptRequired : '');
+  if (!name) { $('regName').focus(); return; }
+  if (state.depts.length && !dept) { $('regDept').focus(); return; }
+  $('regBtn').disabled = true; $('regBtn').textContent = '確認しています';
+  const r = await api('register', { name, dept });
+  $('regBtn').disabled = false; $('regBtn').textContent = '登録して進む';
+  if (!r.ok) { $('regErr').textContent = errText(r); return; }
+  state.member = r.member;
+  showAnswer();
+});
+
+$('ansForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  $('ansErr').textContent = '';
+  const attend = getRadio('attend');
+  if (!attend) {
+    $('attendErr').textContent = ERRORS.attendRequired;
+    $('attendGroup').classList.add('invalid');
+    document.querySelector('input[name="attend"]').focus();
+    return;
+  }
+  $('ansBtn').disabled = true; $('ansBtn').textContent = '送信しています';
+  const r = await api('answer', { attend, food: attend === '参加' ? $('food').value : '', note: $('note').value });
+  $('ansBtn').disabled = false; $('ansBtn').textContent = 'この内容で回答する';
+  if (!r.ok) { $('ansErr').textContent = errText(r); return; }
+  state.answer = r.answer;
+  showDone();
+});
+
+$('closeBtn').addEventListener('click', () => {
+  if (!DEMO && liff.isInClient()) liff.closeWindow(); else window.close();
+});
+$('editBtn').addEventListener('click', showAnswer);
+
+// ───── 起動 ─────
+(async function main() {
+  try {
+    if (DEMO) { show('demoBanner'); }
+    else {
+      await liff.init({ liffId: LIFF_ID });
+      if (!liff.isLoggedIn()) { liff.login({ redirectUri: location.href }); return; }
+    }
+    const r = await api('init');
+    if (!r.ok) { message('開けませんでした', errText(r)); return; }
+    state = Object.assign(state, r);
+    renderEvent(r.event);
+    if (!r.member) showRegister(); else showAnswer();
+  } catch (e) {
+    message('開けませんでした', 'LINEアプリから開き直してください。（' + (e && e.message || e) + '）');
+  }
+})();
+
+// ───── デモ用（本番では使われません）─────
+function demoApi(action, p) {
+  const wait = (v) => new Promise(r => setTimeout(() => r(v), 300));
+  const q = new URLSearchParams(location.search);
+  if (action === 'init') {
+    return wait({
+      ok: true,
+      event: { name: '2026年 忘年会', datetime: '12/25(金) 19:00〜21:00', place: '○○ホテル 2F 宴会場', fee: '5,000円（当日現金）',
+        deadline: '12/18(金)', organizer: '総務部 山本', open: !q.has('closed') },
+      depts: ['営業部', '総務部', '開発部'],
+      member: q.has('new') ? null : { name: '山田 太郎', dept: '営業部' },
+      answer: q.has('answered') ? { attend: '参加', food: 'えび', note: '', at: '12/15 10:00', source: 'LINE' } : null,
+    });
+  }
+  if (action === 'register') {
+    if (p.name.replace(/\s/g, '') !== '山田太郎') return wait({ ok: false, error: 'notFound' });
+    return wait({ ok: true, member: { name: '山田 太郎', dept: p.dept } });
+  }
+  if (action === 'answer') {
+    return wait({ ok: true, answer: { attend: p.attend, food: p.food, note: p.note, at: '今', source: 'LINE' } });
+  }
+  return wait({ ok: false, error: 'server' });
+}
+</script>
+</body>
+</html>
