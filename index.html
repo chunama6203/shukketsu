@@ -3,6 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex, nofollow">
 <title>出欠回答</title>
 <style>
   /*
@@ -200,11 +202,6 @@
         <input type="text" id="regName" autocomplete="family-name" aria-describedby="regNameHelp regNameErr" aria-required="true">
         <div class="error-text" id="regNameErr"></div>
       </div>
-      <div class="field" id="deptWrap">
-        <label class="label" for="regDept">部署<span class="req">※必須</span></label>
-        <select id="regDept" aria-describedby="regDeptErr" aria-required="true"></select>
-        <div class="error-text" id="regDeptErr"></div>
-      </div>
       <div class="error-text" id="regErr" role="alert"></div>
       <button class="btn btn-primary" type="submit" id="regBtn">登録して進む</button>
     </form>
@@ -259,26 +256,28 @@
 <script>
 // ═══ ここだけ書き換えてください ═══════════════════════════
 const LIFF_ID = '2013178567-P5ATe4nv';                 // 例: 1234567890-AbcdEfgh
-const GAS_URL = 'https://script.google.com/macros/s/AKfycbwiCQ1hJa9Ab4AMKFO217yIby6FT23OJGt7Dgp3aOTxA4aTomT7SDSo0roI-DPNiUjv/exec';        // 例: https://script.google.com/macros/s/xxxx/exec
+const GAS_URL = 'https://script.google.com/macros/s/AKfycbxu8OwNpFVrCyRIp3y94lhp126d5AW7GtW4hNTC7GtSZwkiFIkw-YPr2Bmh8cdhl1N4/exec';        // 例: https://script.google.com/macros/s/xxxx/exec
 // ══════════════════════════════════════════════════════
 
-const DEMO = /ここに/.test(LIFF_ID) || new URLSearchParams(location.search).has('demo');
+// デモ表示は LIFF_ID が未設定のときだけ（本番のURLに ?demo を付けても偽の画面にはならない）
+const DEMO = /ここに/.test(LIFF_ID);
 const $ = (id) => document.getElementById(id);
 const show = (...ids) => ids.forEach(id => $(id).hidden = false);
 const hide = (...ids) => ids.forEach(id => $(id).hidden = true);
-let state = { event: null, member: null, answer: null, depts: [] };
+let state = { event: null, member: null, answer: null };
 
 const ERRORS = {
   auth: 'LINEの認証が切れました。画面を閉じて、もう一度開いてください。',
-  notFound: '名簿に見つかりませんでした。名字と部署を確かめてください。解決しない場合は幹事に連絡してください。',
+  notFound: '名簿に見つかりませんでした。名字を確かめてください。解決しない場合は幹事に連絡してください。',
   ambiguous: '同じ名字の方がいるため特定できませんでした。名字と名前（フルネーム）で入力してください。',
   alreadyLinked: 'この方はすでに別のLINEアカウントで登録されています。お手数ですが幹事に連絡してください。',
   userLinked: 'このLINEアカウントは別の方として登録されています。お手数ですが幹事に連絡してください。',
   nameRequired: '名字を入力してください。',
-  deptRequired: '部署を選んでください。',
   attendRequired: '「参加」か「不参加」を選んでください。',
   notRegistered: '本人確認がまだです。画面を開き直してください。',
   closed: '回答の受付は終了しました。変更がある場合は幹事に直接連絡してください。',
+  locked: '本人確認に何度も失敗したため、しばらく登録できません。幹事に連絡してください。',
+  tooMany: '短い時間に何度も送信されました。しばらくたってから、もう一度お試しください。',
   network: '通信できませんでした。電波の良いところで、もう一度お試しください。',
   server: 'エラーが起きました。時間をおいて、もう一度お試しください。',
 };
@@ -328,19 +327,12 @@ function setFieldError(inputId, errId, text) {
 
 function showRegister() {
   hide('loading', 'answer', 'done');
-  const sel = $('regDept');
-  if (state.depts.length) {
-    sel.replaceChildren(new Option('選択してください', ''), ...state.depts.map(d => new Option(d, d)));
-    show('deptWrap');
-  } else {
-    hide('deptWrap');
-  }
   show('register');
 }
 
 function showAnswer() {
   hide('loading', 'register', 'done');
-  $('meLine').textContent = state.member.name + ' さん（' + (state.member.dept || '部署未登録') + '）';
+  $('meLine').textContent = state.member.name + ' さん' + (state.member.dept ? '（' + state.member.dept + '）' : '');
   const a = state.answer;
   if (a && a.attend) {
     $('currentLine').textContent = '現在の回答：' + a.attend + (a.at ? '（' + a.at + (a.source ? '・' + a.source : '') + '）' : '');
@@ -385,16 +377,17 @@ document.querySelectorAll('input[name="attend"]').forEach(el => el.addEventListe
 $('regForm').addEventListener('submit', async (e) => {
   e.preventDefault();
   const name = $('regName').value.trim();
-  const dept = state.depts.length ? $('regDept').value : '';
   $('regErr').textContent = '';
   setFieldError('regName', 'regNameErr', name ? '' : ERRORS.nameRequired);
-  setFieldError('regDept', 'regDeptErr', state.depts.length && !dept ? ERRORS.deptRequired : '');
   if (!name) { $('regName').focus(); return; }
-  if (state.depts.length && !dept) { $('regDept').focus(); return; }
   $('regBtn').disabled = true; $('regBtn').textContent = '確認しています';
-  const r = await api('register', { name, dept });
+  const r = await api('register', { name });
   $('regBtn').disabled = false; $('regBtn').textContent = '登録して進む';
-  if (!r.ok) { $('regErr').textContent = errText(r); return; }
+  if (!r.ok) {
+    $('regErr').textContent = errText(r);
+    if (r.error === 'locked') $('regBtn').disabled = true;
+    return;
+  }
   state.member = r.member;
   showAnswer();
 });
@@ -449,14 +442,13 @@ function demoApi(action, p) {
       ok: true,
       event: { name: '2026年 忘年会', datetime: '12/25(金) 19:00〜21:00', place: '○○ホテル 2F 宴会場', fee: '5,000円（当日現金）',
         deadline: '12/18(金)', organizer: '総務部 山本', open: !q.has('closed') },
-      depts: ['営業部', '総務部', '開発部'],
       member: q.has('new') ? null : { name: '山田 太郎', dept: '営業部' },
       answer: q.has('answered') ? { attend: '参加', food: 'えび', note: '', at: '12/15 10:00', source: 'LINE' } : null,
     });
   }
   if (action === 'register') {
-    if (['山田', '山田太郎'].indexOf(p.name.replace(/\s/g, '')) < 0 || p.dept !== '営業部') return wait({ ok: false, error: 'notFound' });
-    return wait({ ok: true, member: { name: '山田 太郎', dept: p.dept } });
+    if (['山田', '山田太郎'].indexOf(p.name.replace(/\s/g, '')) < 0) return wait({ ok: false, error: 'notFound' });
+    return wait({ ok: true, member: { name: '山田 太郎', dept: '営業部' } });
   }
   if (action === 'answer') {
     return wait({ ok: true, answer: { attend: p.attend, food: p.food, note: p.note, at: '今', source: 'LINE' } });
